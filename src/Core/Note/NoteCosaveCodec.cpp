@@ -199,7 +199,6 @@ namespace F4DH::Core
 			}
 			if (record.firstEncounter) record.firstEncounter->location = std::move(location);
 			else if (!location.empty()) return false;
-			if (a_version == 2 && !reader.U64(record.folderId)) return false;
 			decoded.push_back(std::move(record));
 		}
 
@@ -207,6 +206,10 @@ namespace F4DH::Core
 			if (!reader.AtEnd()) return false;
 			a_outRecords = std::move(decoded);
 			return true;
+		}
+
+		for (auto& record : decoded) {
+			if (!reader.U64(record.folderId)) return false;
 		}
 
 		std::uint32_t folderCount = 0;

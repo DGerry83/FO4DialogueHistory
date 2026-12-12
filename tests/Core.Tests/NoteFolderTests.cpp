@@ -112,6 +112,41 @@ TEST_CASE("note v2 codec round-trips folder graph and assignments")
 	REQUIRE(decodedFolders[2].parentFolderId == 2);
 }
 
+TEST_CASE("note v2 codec round-trips multiple records and folder assignments")
+{
+	const std::vector<NoteFolder> folders{ { 1, 0, "Root", 1 }, { 2, 1, "Child", 1 }, { 3, 2, "Grandchild", 1 } };
+	const std::vector<NoteRecord> input{ ReadRecord(7, 3), ReadRecord(8, 0), ReadRecord(9, 2) };
+	const auto bytes = NoteCosaveCodec::EncodeV2(input, folders);
+	std::vector<NoteRecord> records;
+	std::vector<NoteFolder> decodedFolders;
+	REQUIRE(NoteCosaveCodec::Decode(bytes, records, decodedFolders, 2));
+	REQUIRE(records.size() == 3);
+	CHECK(records[0].identity.entryId == 7);
+	CHECK(records[0].folderId == 3);
+	CHECK(records[1].identity.entryId == 8);
+	CHECK(records[1].folderId == 0);
+	CHECK(records[2].identity.entryId == 9);
+	CHECK(records[2].folderId == 2);
+	REQUIRE(decodedFolders.size() == 3);
+	CHECK(decodedFolders[0].name == "Root");
+	CHECK(decodedFolders[1].parentFolderId == 1);
+	CHECK(decodedFolders[2].parentFolderId == 2);
+}
+
+TEST_CASE("note v2 rejects truncation inside the folder ID array")
+{
+	const std::vector<NoteRecord> input{ ReadRecord(7, 0), ReadRecord(8, 0) };
+	const auto baseBytes = NoteCosaveCodec::Encode(input);
+	auto bytes = NoteCosaveCodec::EncodeV2(input, {});
+	REQUIRE(baseBytes.size() + 4 < bytes.size());
+	bytes.resize(baseBytes.size() + 4);
+	std::vector<NoteRecord> records;
+	std::vector<NoteFolder> folders;
+	CHECK(!NoteCosaveCodec::Decode(bytes, records, folders, 2));
+	CHECK(records.empty());
+	CHECK(folders.empty());
+}
+
 TEST_CASE("note v1 records load as Unfiled without folders")
 {
 	const auto bytes = NoteCosaveCodec::Encode({ ReadRecord(7, 0) });
