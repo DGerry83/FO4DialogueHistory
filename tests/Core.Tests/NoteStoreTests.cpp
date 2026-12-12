@@ -149,6 +149,42 @@ TEST_CASE("note clear removes pending and read records without reusing sequences
 	REQUIRE(store.Find(3)->firstReadSequence == 2);
 }
 
+TEST_CASE("note replacement prunes SS2 widgets and preserves counters and folders")
+{
+	NoteRecord asam;
+	asam.identity.entryId = 1;
+	asam.identity.pluginName = "SS2.esm";
+	asam.title = "ASAM Screen";
+	asam.state = NoteState::PendingPickup;
+
+	NoteRecord vit;
+	vit.identity.entryId = 2;
+	vit.identity.pluginName = "SS2.esm";
+	vit.title = "Vit-o-Matic Scan Results: Settler";
+	vit.state = NoteState::Read;
+	vit.firstReadSequence = 1;
+
+	NoteRecord keep;
+	keep.identity = Identity();
+	keep.identity.entryId = 3;
+	keep.title = "Dead Drop Note";
+	keep.state = NoteState::Read;
+	keep.firstReadSequence = 2;
+	keep.folderId = 1;
+
+	NoteStore store;
+	store.ReplaceAll({ asam, vit, keep }, { { 1, 0, "Root", 1 } });
+	REQUIRE(store.Size() == 1);
+	REQUIRE(store.Folders().size() == 1);
+	REQUIRE(store.Find(3)->folderId == 1);
+	CHECK(store.Snapshot()[0].title == "Dead Drop Note");
+
+	const auto next = store.ObserveRead(Identity(0x2000), "Next", "body", NoteBodyMode::ResolveStatic, Encounter(EncounterKind::Read));
+	CHECK(next.entryId == 4);
+	CHECK(store.Find(next.entryId)->firstReadSequence == 3);
+	CHECK(store.CreateFolder(0, "Second").id == 2);
+}
+
 TEST_CASE("note replacement restores records and advances local sequences")
 {
 	NoteStore store;

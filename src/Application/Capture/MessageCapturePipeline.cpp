@@ -19,9 +19,17 @@ namespace F4DH::Application
 	void MessageCapturePipeline::OnMessage(const MessageEvent& event)
 	{
 		const auto excludedPrefix = Core::MessageContentFilter::FindExcludedPrefix(event.text, _messageExcludedPrefixes);
-		const bool accepted = !event.text.empty() && excludedPrefix.empty();
+		const bool hudFrameworkCommand = Core::MessageContentFilter::IsHUDFrameworkCommand(event.text);
+		const bool accepted = Core::MessageContentFilter::ShouldCapture(event.text, _messageExcludedPrefixes);
 		if (_verboseCapture) {
-			if (!excludedPrefix.empty()) {
+			if (hudFrameworkCommand) {
+				_logger.Info(std::format(
+					"message: warning={} radio={} throttle={} -> rejected (HUDFramework command) | {}",
+					event.isWarningMessage,
+					event.isRadioMessage,
+					event.canBeThrottled,
+					event.text.substr(0, 60)));
+			} else if (!excludedPrefix.empty()) {
 				_logger.Info(std::format(
 					"message: warning={} radio={} throttle={} -> rejected (prefix '{}') | {}",
 					event.isWarningMessage,

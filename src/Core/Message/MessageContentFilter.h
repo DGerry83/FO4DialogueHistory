@@ -10,9 +10,14 @@ namespace F4DH::Core
 	class MessageContentFilter
 	{
 	public:
+		[[nodiscard]] static bool IsHUDFrameworkCommand(std::string_view a_text) noexcept
+		{
+			return a_text.starts_with('|');
+		}
+
 		[[nodiscard]] static bool ShouldCapture(std::string_view a_text, const std::vector<std::string>& a_excludedPrefixes) noexcept
 		{
-			return !a_text.empty() && FindExcludedPrefix(a_text, a_excludedPrefixes).empty();
+			return !a_text.empty() && !IsHUDFrameworkCommand(a_text) && FindExcludedPrefix(a_text, a_excludedPrefixes).empty();
 		}
 
 		[[nodiscard]] static std::string_view FindExcludedPrefix(std::string_view a_text, const std::vector<std::string>& a_excludedPrefixes) noexcept

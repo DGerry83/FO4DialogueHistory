@@ -16,12 +16,14 @@ TEST_CASE("message content rejects empty text", "[message]")
 	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("", {}));
 }
 
-TEST_CASE("message content rejects configured protocol packets", "[message]")
+TEST_CASE("message content rejects HUDFramework commands without configured prefixes", "[message]")
 {
-	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("|HUDFramework|GenericUpdate|10|100|854.080200|0.000000|0.000", kKnownPrefixes));
-	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("|HUDFramework|", kKnownPrefixes));
-	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("| CompanionStatusEnhanced | UpdateStats | 3 | 1.000000 | AP ", kKnownPrefixes));
-	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("| CompanionStatusEnhanced | SetFollowerNameAndIcon | 3 | Heather", kKnownPrefixes));
+	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("|HUDFramework|GenericUpdate|10|100|854.080200|0.000000|0.000", {}));
+	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("| HUDFramework | LoadWidget | 3 | 1.000000 |", {}));
+	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("| CompanionStatusEnhanced | UpdateStats | 3 | 1.000000 | AP ", {}));
+	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("|hudframework|GenericUpdate", {}));
+	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("|arbitrary-widget-command", {}));
+	CHECK_FALSE(F4DH::Core::MessageContentFilter::ShouldCapture("|", {}));
 }
 
 TEST_CASE("message content keeps ordinary and numeric messages", "[message]")
@@ -34,9 +36,12 @@ TEST_CASE("message content keeps ordinary and numeric messages", "[message]")
 
 TEST_CASE("message exclusions require exact case-sensitive prefixes", "[message]")
 {
-	CHECK(F4DH::Core::MessageContentFilter::ShouldCapture("|hudframework|GenericUpdate", kKnownPrefixes));
-	CHECK(F4DH::Core::MessageContentFilter::ShouldCapture("prefix |HUDFramework| appears later", kKnownPrefixes));
-	CHECK(F4DH::Core::MessageContentFilter::ShouldCapture("| CompanionStatusEnhanced| missing space", kKnownPrefixes));
+	const std::vector<std::string> prefixes{ "CaseSensitive", "ExactPrefix" };
+	CHECK(!F4DH::Core::MessageContentFilter::ShouldCapture("CaseSensitive|value", prefixes));
+	CHECK(F4DH::Core::MessageContentFilter::ShouldCapture("casesensitive|value", prefixes));
+	CHECK(F4DH::Core::MessageContentFilter::ShouldCapture("prefix CaseSensitive appears later", prefixes));
+	CHECK(!F4DH::Core::MessageContentFilter::ShouldCapture("ExactPrefix", prefixes));
+	CHECK(F4DH::Core::MessageContentFilter::ShouldCapture("ExactPrefixMissing", { "Other" }));
 	CHECK(F4DH::Core::MessageContentFilter::ShouldCapture("anything", {}));
 }
 

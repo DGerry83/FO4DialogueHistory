@@ -1,5 +1,6 @@
 #include "NoteStore.h"
 
+#include "NoteClassifier.h"
 #include "NoteTitleGenerator.h"
 #include "NoteFolderRules.h"
 
@@ -101,6 +102,9 @@ namespace F4DH::Core
 			_nextReadSequence = std::max(_nextReadSequence, record.firstReadSequence + 1);
 		}
 		for (const auto& folder : _folders) _nextFolderId = std::max(_nextFolderId, folder.folderId + 1);
+		std::erase_if(_records, [](const NoteRecord& record) {
+			return NoteClassifier::IsExcluded(record.identity, record.title);
+		});
 	}
 
 	NoteOperation NoteStore::CreateFolder(std::uint64_t a_parentFolderId, std::string a_name)

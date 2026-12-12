@@ -16,6 +16,20 @@ TEST_CASE("note classifier rejects teaching magazine and texture-only records")
 	REQUIRE(!NoteClassifier::IsDocument({ .textureOnly = true }));
 }
 
+TEST_CASE("note classifier excludes only SS2 widget documents")
+{
+	NoteIdentity identity;
+	identity.pluginName = "SS2.esm";
+	CHECK(NoteClassifier::IsExcluded(identity, "ASAM Screen"));
+	CHECK(NoteClassifier::IsExcluded(identity, "ASAM Screen (2)"));
+	CHECK(NoteClassifier::IsExcluded(identity, "Vit-o-Matic Scan Results"));
+	CHECK(NoteClassifier::IsExcluded(identity, "Vit-o-Matic Scan Results: Settler"));
+	CHECK(!NoteClassifier::IsExcluded(identity, "Dead Drop Note"));
+	identity.pluginName = "Other.esp";
+	CHECK(!NoteClassifier::IsExcluded(identity, "ASAM Screen"));
+	CHECK(!NoteClassifier::IsExcluded(identity, "Vit-o-Matic Scan Results"));
+}
+
 TEST_CASE("note formatter maps markup pagebreaks images and entities to plain text")
 {
 	const auto plain = NoteTextFormatter::ToPlainText(

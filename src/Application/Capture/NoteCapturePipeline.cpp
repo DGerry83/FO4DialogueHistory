@@ -12,7 +12,7 @@ namespace F4DH::Application
 
 	void NoteCapturePipeline::OnNotePickup(const NotePickupEvent& event)
 	{
-		if (!Core::NoteClassifier::IsDocument(event.traits)) {
+		if (!Core::NoteClassifier::IsDocument(event.traits) || Core::NoteClassifier::IsExcluded(event.identity, event.title)) {
 			if (_verboseCapture) _logger.Info(std::format("note: pickup rejected base=0x{:08X}", event.identity.baseFormID));
 			return;
 		}
@@ -24,7 +24,7 @@ namespace F4DH::Application
 
 	void NoteCapturePipeline::OnNoteRead(const NoteReadEvent& event)
 	{
-		if (!Core::NoteClassifier::IsDocument(event.traits)) {
+		if (!Core::NoteClassifier::IsDocument(event.traits) || Core::NoteClassifier::IsExcluded(event.identity, event.title)) {
 			if (_verboseCapture) _logger.Info(std::format("note: read rejected base=0x{:08X}", event.identity.baseFormID));
 			return;
 		}
